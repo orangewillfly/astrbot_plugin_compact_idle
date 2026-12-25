@@ -46,7 +46,16 @@ class CompactIdlePlugin(Star):
         if cut < 2:
             return f"历史只有{len(history)}条,不用压缩"
         old, recent = history[:cut], history[cut:]
-        provider = self.context.get_using_provider(umo)
+        provider = None
+        try:
+            cfg = self.context.get_config(umo)
+            pid = cfg["agent_runner"]["config"]["compression"].get("provider_id", "")
+            if pid:
+                provider = self.context.get_provider_by_id(pid)
+        except Exception:
+            provider = None
+        if provider is None:
+            provider = self.context.get_using_provider(umo)
         resp = await provider.text_chat(
             prompt=json.dumps(old, ensure_ascii=False),
             system_prompt=SUMMARY_PROMPT,
