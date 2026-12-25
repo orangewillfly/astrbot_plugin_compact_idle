@@ -56,15 +56,24 @@ class CompactIdlePlugin(Star):
             provider = None
         if provider is None:
             provider = self.context.get_using_provider(umo)
-        resp = await provider.text_chat(
-            prompt=json.dumps(old, ensure_ascii=False),
-            system_prompt=SUMMARY_PROMPT,
+        from astrbot.core.agent.context.compressor import LLMSummaryCompressor
+        from astrbot.core.agent.message import Message
+        comp_cfg = {}
+        try:
+            comp_cfg = self.context.get_config(umo)["agent"]["config"]["compression"]
+        except Exception:
+            pass
+        compressor = LLMSummaryCompressor(
+            provider=provider,
+            keep_recent_ratio=float(comp_cfg.get("keep_recent_ratio", 0.15)),
+            instruction_text=comp_cfg.get("instruction") or None,
         )
-        summary = resp.completion_text.strip()
-        new_history = [
-            {"role": "user", "content": f"[此前对话摘要]\n{summary}"},
-            {"role": "assistant", "content": "好的,我已了解此前对话内容。"},
-        ] + recent
+        msgs = [Message.model_validate(m) for m in history]
+        compressed = await compressor(msgs)
+        if len(compressed) >= len(msgs):
+            return "压缩失败或无需压缩"
+        new_history = [m.model_dump(exclude_none=True) for m in compressed]
+        cut = len(history) - len(new_history)
         await cm.update_conversation(umo, cid, history=new_history)
         return f"已压缩{cut}条为摘要,保留最近{len(recent)}条"
 
