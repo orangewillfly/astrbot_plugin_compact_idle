@@ -1,0 +1,6 @@
+name: astrbot_plugin_compact_idle
+display_name: 手动/闲时上下文压缩
+desc: /compact 手动压缩上下文,空闲超时自动压缩
+version: 1.0.0
+author: orangewillfly
+repo: https://github.com/orangewillfly/astrbot_plugin_compact_idle
