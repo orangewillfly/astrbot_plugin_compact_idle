@@ -49,7 +49,7 @@ class CompactIdlePlugin(Star):
         provider = None
         try:
             cfg = self.context.get_config(umo)
-            pid = cfg["agent_runner"]["config"]["compression"].get("provider_id", "")
+            pid = cfg["agent"]["config"]["compression"].get("provider_id", "")
             if pid:
                 provider = self.context.get_provider_by_id(pid)
         except Exception:
